@@ -1,0 +1,39 @@
+[
+  {
+    "id": 1,
+    "defect_type": "drainage",
+    "description": "Waterlogging near crossing ",
+    "latitude": 22.7196,
+    "longitude": 88.3686,
+    "photo_url": "/uploads/cd726ec19c5d4081bdd271f0acacdf84.png",
+    "status": "resolved",
+    "report_count": 2,
+    "risk_score": 80,
+    "priority": "high",
+    "approved_by": "Field Supervisor"
+  },
+  {
+    "id": 2,
+    "defect_type": "drainage",
+    "latitude": 22.7196,
+    "longitude": 88.3686,
+    "description": "Waterlogging near crossing ",
+    "photo_url": "/uploads/181c67c3732148b6af2bd99f5758879b.png",
+    "asset_age_years": 12.0,
+    "rainfall_mm": 65.0,
+    "near_school_or_hospital": true,
+    "repeat_failures": 1,
+    "report_count": 2,
+    "status": "resolved",
+    "approved_by": "Field Supervisor",
+    "risk_score": 53.3,
+    "priority": "medium",
+    "factors": {
+      "complaint_frequency": 12.0,
+      "repeat_failure": 6.2,
+      "asset_age": 9.6,
+      "rainfall": 6.5,
+      "schools_hospitals": 10.0
+    }
+  }
+]

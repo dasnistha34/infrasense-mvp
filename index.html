@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InfraSense — Priority Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1020px; margin: 2rem auto; padding: 0 1rem; background: #f6f7f9; color: #1f2937; }
+    h1 { margin-bottom: 0.25rem; }
+    .sub { color: #6b7280; margin-top: 0; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; }
+    input, select, button { width: 100%; padding: 0.52rem 0.65rem; border-radius: 7px; border: 1px solid #cbd5e1; font-size: 0.92rem; box-sizing: border-box; }
+    input[type="checkbox"] { width: auto; margin-right: 0.35rem; }
+    button { background: #111827; color: #fff; font-weight: 600; cursor: pointer; border: none; }
+    button:hover { background: #374151; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; align-items: center; }
+    .btn-secondary { background: #2563eb; width: auto; padding: 0.52rem 0.9rem; }
+    .submit-btn { width: auto; padding: 0.52rem 1.1rem; }
+    #map { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #e5e7eb; background: #e5e7eb; }
+    .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: #4b5563; margin-top: 0.6rem; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; }
+    .item { border-top: 1px solid #e5e7eb; padding: 0.9rem 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+    .item:first-child { border-top: none; }
+    .item.resolved { opacity: 0.65; }
+    .thumb { width: 88px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 0.45rem; display: block; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
+    .critical { background: #fee2e2; color: #991b1b; }
+    .high { background: #ffedd5; color: #9a3412; }
+    .medium { background: #fef3c7; color: #92400e; }
+    .low { background: #dcfce7; color: #166534; }
+    .resolved-badge { background: #e0f2fe; color: #075985; }
+    .opt-badge { background: #ede9fe; color: #5b21b6; margin-left: 0.35rem; }
+    .resolve-btn { margin-top: 0.4rem; padding: 0.35rem 0.65rem; font-size: 0.8rem; background: #059669; width: auto; }
+    .meta { color: #6b7280; font-size: 0.84rem; margin-top: 0.25rem; }
+    .cascade { color: #b45309; font-size: 0.82rem; font-weight: 600; margin-top: 0.2rem; }
+    .toast { margin-top: 0.75rem; font-size: 0.9rem; color: #065f46; font-weight: 600; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>InfraSense</h1>
+  <p class="sub">Fix It Before It Fails — Weighted Risk, Cascade Alerts, Budget Optimizer & Live Map</p>
+
+  <div class="card">
+    <form id="complaintForm">
+      <div class="grid">
+        <div>
+          <label for="role">Actor Role</label>
+          <select id="role">
+            <option value="citizen">Citizen Reporter</option>
+            <option value="engineer">Ward Engineer</option>
+          </select>
+        </div>
+        <div>
+          <label for="defect_type">Defect Type</label>
+          <select id="defect_type">
+            <option value="drainage">drainage (base 70)</option>
+            <option value="road">road (base 60)</option>
+            <option value="streetlight">streetlight (base 40)</option>
+          </select>
+        </div>
+        <div>
+          <label for="latitude">Latitude</label>
+          <input id="latitude" type="number" step="any" value="22.7196" required />
+        </div>
+        <div>
+          <label for="longitude">Longitude</label>
+          <input id="longitude" type="number" step="any" value="88.3686" required />
+        </div>
+        <div>
+          <label for="asset_age_years">Asset Age (yrs)</label>
+          <input id="asset_age_years" type="number" min="0" max="80" step="0.5" value="12" />
+        </div>
+        <div>
+          <label for="rainfall_mm">Rainfall (mm)</label>
+          <input id="rainfall_mm" type="number" min="0" max="500" value="65" />
+        </div>
+        <div>
+          <label for="repeat_failures">Repeat Failures</label>
+          <input id="repeat_failures" type="number" min="0" max="20" value="1" />
+        </div>
+        <div>
+          <label for="description">Description</label>
+          <input id="description" type="text" placeholder="Waterlogging near crossing" minlength="3" required />
+        </div>
+        <div>
+          <label for="photo">Photo (optional)</label>
+          <input id="photo" type="file" accept=".jpg,.jpeg,.png,.webp" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <label style="margin:0; font-weight:600;">
+            <input id="near_school_or_hospital" type="checkbox" /> Near school/hospital
+          </label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="gpsBtn">Use My GPS</button>
+        <button type="submit" class="submit-btn">Submit Complaint</button>
+        <span id="mapProvider" class="meta">Map: loading...</span>
+      </div>
+      <div id="toast" class="toast"></div>
+    </form>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2 style="margin:0 0 0.5rem 0; font-size:1.05rem;">Monthly Budget Optimiser</h2>
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <input id="budgetInput" type="number" value="100000" step="5000" />
+        <button type="button" id="budgetBtn" style="width:auto; padding:0.52rem 0.9rem;">Optimize</button>
+      </div>
+      <div id="budgetSummary" class="meta" style="margin-top:0.55rem;"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 0.5rem 0; font-size:1.05rem;">Forgotten-Zone Check</h2>
+      <div id="forgottenList" class="meta">No forgotten zones flagged yet.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+      <h2 style="margin:0; font-size:1.1rem;">Live Ward Map</h2>
+      <span class="meta">Click map to set GPS coordinates</span>
+    </div>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:#dc2626;"></i>Critical (85+)</span>
+      <span><i class="dot" style="background:#ea580c;"></i>High (70–84)</span>
+      <span><i class="dot" style="background:#d97706;"></i>Medium (50–69)</span>
+      <span><i class="dot" style="background:#16a34a;"></i>Low (&lt;50)</span>
+      <span><i class="dot" style="background:#0284c7;"></i>Resolved</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <h2 style="margin:0; font-size:1.1rem;">Prioritized Complaints</h2>
+      <span id="count" class="meta"></span>
+    </div>
+    <div id="list">Loading...</div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const GOOGLE_MAPS_API_KEY = "";
+    let latestComplaints = [];
+    let selectedBudgetIds = new Set();
+    let mapEngine = "leaflet";
+    let gMap = null, gMarkers = [], gPickerMarker = null;
+    let lMap = null, lLayerGroup = null, lPickerMarker = null;
+
+    function pinColor(item) {
+      if (item.status === "resolved") return "#0284c7";
+      if (item.priority === "critical") return "#dc2626";
+      if (item.priority === "high") return "#ea580c";
+      if (item.priority === "medium") return "#d97706";
+      return "#16a34a";
+    }
+
+    function setCoords(lat, lng, moveMap = true) {
+      const nLat = Number(lat).toFixed(6);
+      const nLng = Number(lng).toFixed(6);
+      document.getElementById("latitude").value = nLat;
+      document.getElementById("longitude").value = nLng;
+      const pos = { lat: Number(nLat), lng: Number(nLng) };
+      if (mapEngine === "google" && gMap) {
+        if (!gPickerMarker) gPickerMarker = new google.maps.Marker({ map: gMap, position: pos });
+        else gPickerMarker.setPosition(pos);
+        if (moveMap) gMap.panTo(pos);
+      } else if (lMap) {
+        if (!lPickerMarker) {
+          lPickerMarker = L.circleMarker([pos.lat, pos.lng], {
+            radius: 7, color: "#111827", weight: 2, fillColor: "#2563eb", fillOpacity: 0.9
+          }).addTo(lLayerGroup);
+        } else lPickerMarker.setLatLng([pos.lat, pos.lng]);
+        if (moveMap) lMap.panTo([pos.lat, pos.lng]);
+      }
+    }
+
+    function renderPins() {
+      if (mapEngine === "google" && gMap) {
+        gMarkers.forEach(m => m.setMap(null));
+        gMarkers = latestComplaints.map(item => new google.maps.Marker({
+          map: gMap,
+          position: { lat: item.latitude, lng: item.longitude },
+          title: `#${item.id} ${item.defect_type} (${item.effective_score ?? item.risk_score ?? 0})`,
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: pinColor(item), fillOpacity: 0.95, strokeColor: "#fff", strokeWeight: 2 }
+        }));
+      } else if (lMap && lLayerGroup) {
+        lLayerGroup.clearLayers();
+        lPickerMarker = null;
+        setCoords(document.getElementById("latitude").value || 22.7196, document.getElementById("longitude").value || 88.3686, false);
+        latestComplaints.forEach(item => {
+          const score = item.effective_score ?? item.risk_score ?? 0;
+          const cost = Number(item.estimated_cost || 25000);
+          L.circleMarker([item.latitude, item.longitude], {
+            radius: 9, color: "#fff", weight: 2, fillColor: pinColor(item), fillOpacity: 0.95
+          }).bindPopup(`<strong>#${item.id} · ${item.defect_type}</strong><br/>Score: ${score} · ₹${cost.toLocaleString()}`).addTo(lLayerGroup);
+        });
+      }
+    }
+
+    function initLeafletMap() {
+      mapEngine = "leaflet";
+      document.getElementById("mapProvider").textContent = "Map: Leaflet / OpenStreetMap (fallback)";
+      const lat = parseFloat(document.getElementById("latitude").value) || 22.7196;
+      const lng = parseFloat(document.getElementById("longitude").value) || 88.3686;
+      lMap = L.map("map").setView([lat, lng], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(lMap);
+      lLayerGroup = L.layerGroup().addTo(lMap);
+      lMap.on("click", (e) => setCoords(e.latlng.lat, e.latlng.lng, false));
+      renderPins();
+    }
+
+    window.initGoogleMap = function () {
+      try {
+        mapEngine = "google";
+        document.getElementById("mapProvider").textContent = "Map: Google Maps JS API";
+        const lat = parseFloat(document.getElementById("latitude").value) || 22.7196;
+        const lng = parseFloat(document.getElementById("longitude").value) || 88.3686;
+        gMap = new google.maps.Map(document.getElementById("map"), { center: { lat, lng }, zoom: 13 });
+        gMap.addListener("click", (e) => setCoords(e.latLng.lat(), e.latLng.lng(), false));
+        renderPins();
+      } catch { initLeafletMap(); }
+    };
+
+    function loadMapLibrary() {
+      if (!GOOGLE_MAPS_API_KEY) return initLeafletMap();
+      const s = document.createElement("script");
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&callback=initGoogleMap`;
+      s.async = true; s.defer = true; s.onerror = initLeafletMap;
+      document.head.appendChild(s);
+    }
+
+    document.getElementById("gpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { setCoords(pos.coords.latitude, pos.coords.longitude, true); document.getElementById("toast").textContent = "GPS coordinates updated."; },
+        (err) => { document.getElementById("toast").textContent = `GPS unavailable (${err.message}). Click the map instead.`; }
+      );
+    });
+
+    async function loadAnalytics() {
+      try {
+        const budget = parseInt(document.getElementById("budgetInput").value || "100000", 10);
+        const res = await fetch(`/analytics/summary?budget=${budget}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        selectedBudgetIds = new Set(data.selected_ids || []);
+        document.getElementById("budgetSummary").textContent =
+          `Selected ${selectedBudgetIds.size} repair(s) · Spent ₹${Number(data.spent || 0).toLocaleString()} · Remaining ₹${Number(data.remaining || 0).toLocaleString()}`;
+
+        const fList = document.getElementById("forgottenList");
+        if (!data.forgotten_zones || !data.forgotten_zones.length) {
+          fList.textContent = "No forgotten zones flagged yet (age ≥ 10 yrs & 1 report).";
+        } else {
+          fList.innerHTML = data.forgotten_zones.map(z =>
+            `<div>#${z.id} ${z.defect_type} — Age ${z.asset_age_years ?? "?"} yrs, Score ${z.effective_score ?? z.risk_score ?? "?"}</div>`
+          ).join("");
+        }
+      } catch (err) {
+        document.getElementById("budgetSummary").textContent = `Budget check skipped (${err.message})`;
+      }
+    }
+
+    async function loadList() {
+      const list = document.getElementById("list");
+      try {
+        const res = await fetch("/complaints");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        latestComplaints = Array.isArray(data.items) ? data.items : [];
+        const total = data.total_complaints ?? latestComplaints.length;
+        const openCount = data.open_count ?? latestComplaints.filter(i => i.status === "open").length;
+        document.getElementById("count").textContent = `Total: ${total} (Open: ${openCount})`;
+        await loadAnalytics();
+
+        if (!latestComplaints.length) {
+          list.innerHTML = '<p class="meta">No complaints yet.</p>';
+          renderPins();
+          return;
+        }
+        list.innerHTML = latestComplaints.map(item => {
+          const f = item.factors || {};
+          const score = item.effective_score ?? item.risk_score ?? 0;
+          const cost = Number(item.estimated_cost || 25000);
+          return `
+            <div class="item ${item.status === "resolved" ? "resolved" : ""}">
+              <div>
+                <strong>#${item.id} · ${item.defect_type}</strong> — ${item.description || ""}
+                <div class="meta">GPS: ${item.latitude}, ${item.longitude} · Reports: ${item.report_count ?? 1} · Est. ₹${cost.toLocaleString()} · Status: ${item.status || "open"}${item.approved_by ? ` (${item.approved_by})` : ""}</div>
+                <div class="meta">Drivers: freq ${f.complaint_frequency ?? 0}, repeat ${f.repeat_failure ?? 0}, age ${f.asset_age ?? 0}, rain ${f.rainfall ?? 0}, facilities ${f.schools_hospitals ?? 0}</div>
+                ${item.cascade_note ? `<div class="cascade">${item.cascade_note}</div>` : ""}
+                ${item.photo_url ? `<img class="thumb" src="${item.photo_url}" alt="Defect photo" />` : ""}
+              </div>
+              <div style="text-align:right; white-space:nowrap;">
+                ${item.status === "resolved"
+                  ? `<span class="badge resolved-badge">resolved</span>`
+                  : `<span class="badge ${item.priority || "medium"}">${item.priority || "medium"}</span>`}
+                ${selectedBudgetIds.has(item.id) && item.status === "open" ? `<span class="badge opt-badge">in budget</span>` : ""}
+                <div class="meta">Score: ${score}</div>
+                ${item.status === "open" ? `<button class="resolve-btn" onclick="resolveItem(${item.id})">Approve & Resolve</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+        renderPins();
+      } catch (err) {
+        list.innerHTML = `<p class="meta">Could not load complaints (${err.message}).</p>`;
+      }
+    }
+
+    async function resolveItem(id) {
+      const role = document.getElementById("role").value;
+      const res = await fetch(`/complaints/${id}/resolve`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved_by: role === "engineer" ? "Ward Engineer" : "Field Supervisor" })
+      });
+      if (res.ok) {
+        document.getElementById("toast").textContent = `Complaint #${id} approved & resolved.`;
+        loadList();
+      }
+    }
+
+    document.getElementById("budgetBtn").addEventListener("click", loadList);
+
+    document.getElementById("complaintForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let photoUrl = null;
+      const photoInput = document.getElementById("photo");
+      if (photoInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append("file", photoInput.files[0]);
+        const uploadRes = await fetch("/complaints/upload", { method: "POST", body: formData });
+        if (!uploadRes.ok) return;
+        photoUrl = (await uploadRes.json()).photo_url;
+      }
+
+      const payload = {
+        role: document.getElementById("role").value,
+        defect_type: document.getElementById("defect_type").value,
+        latitude: parseFloat(document.getElementById("latitude").value),
+        longitude: parseFloat(document.getElementById("longitude").value),
+        asset_age_years: parseFloat(document.getElementById("asset_age_years").value || "5"),
+        rainfall_mm: parseFloat(document.getElementById("rainfall_mm").value || "40"),
+        repeat_failures: parseInt(document.getElementById("repeat_failures").value || "0", 10),
+        near_school_or_hospital: document.getElementById("near_school_or_hospital").checked,
+        description: document.getElementById("description").value,
+        photo_url: photoUrl
+      };
+      const res = await fetch("/complaints", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById("toast").textContent =
+        data.status === "merged_duplicate"
+          ? `Merged duplicate into #${data.complaint.id} (score: ${data.complaint.risk_score})`
+          : `Created complaint #${data.complaint.id} (score: ${data.complaint.risk_score})`;
+      photoInput.value = "";
+      loadList();
+    });
+
+    loadMapLibrary();
+    loadList();
+  </script>
+</body>
+</html>
