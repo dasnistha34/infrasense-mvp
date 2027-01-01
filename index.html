@@ -1,375 +1,979 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>InfraSense — Priority Dashboard</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <title>InfraSense — Smart Infrastructure Triage</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 1020px; margin: 2rem auto; padding: 0 1rem; background: #f6f7f9; color: #1f2937; }
-    h1 { margin-bottom: 0.25rem; }
-    .sub { color: #6b7280; margin-top: 0; }
-    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
-    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; }
-    input, select, button { width: 100%; padding: 0.52rem 0.65rem; border-radius: 7px; border: 1px solid #cbd5e1; font-size: 0.92rem; box-sizing: border-box; }
-    input[type="checkbox"] { width: auto; margin-right: 0.35rem; }
-    button { background: #111827; color: #fff; font-weight: 600; cursor: pointer; border: none; }
-    button:hover { background: #374151; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; align-items: center; }
-    .btn-secondary { background: #2563eb; width: auto; padding: 0.52rem 0.9rem; }
-    .submit-btn { width: auto; padding: 0.52rem 1.1rem; }
-    #map { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #e5e7eb; background: #e5e7eb; }
-    .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: #4b5563; margin-top: 0.6rem; }
-    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; }
-    .item { border-top: 1px solid #e5e7eb; padding: 0.9rem 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-    .item:first-child { border-top: none; }
-    .item.resolved { opacity: 0.65; }
-    .thumb { width: 88px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; margin-top: 0.45rem; display: block; }
-    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
-    .critical { background: #fee2e2; color: #991b1b; }
-    .high { background: #ffedd5; color: #9a3412; }
-    .medium { background: #fef3c7; color: #92400e; }
-    .low { background: #dcfce7; color: #166534; }
-    .resolved-badge { background: #e0f2fe; color: #075985; }
-    .opt-badge { background: #ede9fe; color: #5b21b6; margin-left: 0.35rem; }
-    .resolve-btn { margin-top: 0.4rem; padding: 0.35rem 0.65rem; font-size: 0.8rem; background: #059669; width: auto; }
-    .meta { color: #6b7280; font-size: 0.84rem; margin-top: 0.25rem; }
-    .cascade { color: #b45309; font-size: 0.82rem; font-weight: 600; margin-top: 0.2rem; }
-    .toast { margin-top: 0.75rem; font-size: 0.9rem; color: #065f46; font-weight: 600; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    header h1 span { color: #38bdf8; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    label {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="number"] {
+      width: 110px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.9rem;
+    }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    button:hover { background: #0369a1; }
+    .navigate-button {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .navigate-button:hover { background: #0369a1; }
+    .layout {
+      flex: 0 0 calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      height: calc(100vh - 60px);
+      min-height: 0;
+    }
+    aside {
+      background: #1e293b;
+      border-right: 1px solid #334155;
+      overflow-y: auto;
+      height: 100%;
+      min-height: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .panel h2 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    #budgetSummary {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+    #forgottenList {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      line-height: 1.4;
+    }
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+    .risk-heatmap-icon {
+      background: transparent;
+      border: 0;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 4px solid #64748b;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .card:hover { transform: translateY(-1px); border-color: #94a3b8; }
+    .card.repair_now { border-left-color: #ef4444; }
+    .card.inspect { border-left-color: #3b82f6; }
+    .card.watch { border-left-color: #22c55e; }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .card-title { font-size: 0.92rem; font-weight: 600; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge.repair_now { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge.inspect { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge.watch { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .badge.sample-data { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+    .card-meta { font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; }
+    .drivers { font-size: 0.74rem; color: #94a3b8; line-height: 1.35; }
+    .proof-upload {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .proof-file-input {
+      max-width: 100%;
+      color: #cbd5e1;
+      font-size: 0.72rem;
+    }
+    .proof-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .proof-thumbnail {
+      width: 64px;
+      height: 64px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+    .proof-verified {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .proof-upload-status {
+      color: #94a3b8;
+      font-size: 0.72rem;
+    }
+    .cascade { color: #fbbf24; font-weight: 700; }
+    .selected-tag {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.72rem;
+      color: #4ade80;
+      font-weight: 600;
+    }
+    #map { width: 100%; height: 100%; min-height: 0; }
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+      z-index: 9999;
+    }
+    @media (max-width: 820px) {
+      .layout {
+        flex-basis: calc(100vh - 110px);
+        height: calc(100vh - 110px);
+        grid-template-columns: 1fr;
+        grid-template-rows: 45% 55%;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>InfraSense</h1>
-  <p class="sub">Fix It Before It Fails — Weighted Risk, Cascade Alerts, Budget Optimizer & Live Map</p>
+  <header>
+    <h1>Infra<span>Sense</span> · Triage &amp; Budget Engine</h1>
+    <div class="controls">
+      <label>
+        Budget (₹)
+        <input id="budgetInput" type="number" value="100000" min="0" step="5000" onchange="loadAnalytics()" />
+      </label>
+      <label>
+        Rain +mm
+        <input id="rainBoostInput" type="number" value="0" min="0" max="100" step="10" onchange="loadAnalytics()" />
+      </label>
+      <button type="button" onclick="loadAnalytics()">Refresh</button>
+    </div>
+  </header>
 
-  <div class="card">
-    <form id="complaintForm">
-      <div class="grid">
-        <div>
-          <label for="role">Actor Role</label>
-          <select id="role">
-            <option value="citizen">Citizen Reporter</option>
-            <option value="engineer">Ward Engineer</option>
-          </select>
-        </div>
-        <div>
-          <label for="defect_type">Defect Type</label>
-          <select id="defect_type">
-            <option value="drainage">drainage (base 70)</option>
-            <option value="road">road (base 60)</option>
-            <option value="streetlight">streetlight (base 40)</option>
-          </select>
-        </div>
-        <div>
-          <label for="latitude">Latitude</label>
-          <input id="latitude" type="number" step="any" value="22.7196" required />
-        </div>
-        <div>
-          <label for="longitude">Longitude</label>
-          <input id="longitude" type="number" step="any" value="88.3686" required />
-        </div>
-        <div>
-          <label for="asset_age_years">Asset Age (yrs)</label>
-          <input id="asset_age_years" type="number" min="0" max="80" step="0.5" value="12" />
-        </div>
-        <div>
-          <label for="rainfall_mm">Rainfall (mm)</label>
-          <input id="rainfall_mm" type="number" min="0" max="500" value="65" />
-        </div>
-        <div>
-          <label for="repeat_failures">Repeat Failures</label>
-          <input id="repeat_failures" type="number" min="0" max="20" value="1" />
-        </div>
-        <div>
-          <label for="description">Description</label>
-          <input id="description" type="text" placeholder="Waterlogging near crossing" minlength="3" required />
-        </div>
-        <div>
-          <label for="photo">Photo (optional)</label>
-          <input id="photo" type="file" accept=".jpg,.jpeg,.png,.webp" />
-        </div>
-        <div style="display:flex; align-items:flex-end;">
-          <label style="margin:0; font-weight:600;">
-            <input id="near_school_or_hospital" type="checkbox" /> Near school/hospital
-          </label>
-        </div>
+  <div class="layout">
+    <aside>
+      <div class="panel">
+        <h2>Budget Summary</h2>
+        <div id="budgetSummary">Loading analytics...</div>
+        <button id="dispatchTopRiskButton" type="button" onclick="dispatchTopRiskCrew()" style="margin-top:10px;">Dispatch Top-Risk Crew</button>
       </div>
 
-      <div class="btn-row">
-        <button type="button" class="btn-secondary" id="gpsBtn">Use My GPS</button>
-        <button type="submit" class="submit-btn">Submit Complaint</button>
-        <span id="mapProvider" class="meta">Map: loading...</span>
+      <div class="panel">
+        <h2>Forgotten Zones (Blue · Inspect)</h2>
+        <div id="forgottenList">Checking...</div>
       </div>
-      <div id="toast" class="toast"></div>
-    </form>
-  </div>
 
-  <div class="two-col">
-    <div class="card">
-      <h2 style="margin:0 0 0.5rem 0; font-size:1.05rem;">Monthly Budget Optimiser</h2>
-      <div style="display:flex; gap:0.5rem; align-items:center;">
-        <input id="budgetInput" type="number" value="100000" step="5000" />
-        <button type="button" id="budgetBtn" style="width:auto; padding:0.52rem 0.9rem;">Optimize</button>
+      <div class="panel">
+        <h2>Triage Legend</h2>
+        <div class="legend">
+          <span><i class="dot" style="background:#ef4444"></i>Red: Repair Now (≥70)</span>
+          <span><i class="dot" style="background:#3b82f6"></i>Blue: Inspect</span>
+          <span><i class="dot" style="background:#22c55e"></i>Green: Watch</span>
+        </div>
+        <button id="heatmapToggle" type="button" aria-pressed="false" onclick="toggleHeatmap()" style="margin-top:10px;">Show Heatmap Overlay</button>
       </div>
-      <div id="budgetSummary" class="meta" style="margin-top:0.55rem;"></div>
-    </div>
 
-    <div class="card">
-      <h2 style="margin:0 0 0.5rem 0; font-size:1.05rem;">Forgotten-Zone Check</h2>
-      <div id="forgottenList" class="meta">No forgotten zones flagged yet.</div>
-    </div>
-  </div>
+      <div id="cardsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </aside>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
-      <h2 style="margin:0; font-size:1.1rem;">Live Ward Map</h2>
-      <span class="meta">Click map to set GPS coordinates</span>
-    </div>
     <div id="map"></div>
-    <div class="legend">
-      <span><i class="dot" style="background:#dc2626;"></i>Critical (85+)</span>
-      <span><i class="dot" style="background:#ea580c;"></i>High (70–84)</span>
-      <span><i class="dot" style="background:#d97706;"></i>Medium (50–69)</span>
-      <span><i class="dot" style="background:#16a34a;"></i>Low (&lt;50)</span>
-      <span><i class="dot" style="background:#0284c7;"></i>Resolved</span>
-    </div>
   </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-      <h2 style="margin:0; font-size:1.1rem;">Prioritized Complaints</h2>
-      <span id="count" class="meta"></span>
-    </div>
-    <div id="list">Loading...</div>
-  </div>
+  <div id="toast"></div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
   <script>
-    const GOOGLE_MAPS_API_KEY = "";
-    let latestComplaints = [];
-    let selectedBudgetIds = new Set();
-    let mapEngine = "leaflet";
-    let gMap = null, gMarkers = [], gPickerMarker = null;
-    let lMap = null, lLayerGroup = null, lPickerMarker = null;
-
-    function pinColor(item) {
-      if (item.status === "resolved") return "#0284c7";
-      if (item.priority === "critical") return "#dc2626";
-      if (item.priority === "high") return "#ea580c";
-      if (item.priority === "medium") return "#d97706";
-      return "#16a34a";
-    }
-
-    function setCoords(lat, lng, moveMap = true) {
-      const nLat = Number(lat).toFixed(6);
-      const nLng = Number(lng).toFixed(6);
-      document.getElementById("latitude").value = nLat;
-      document.getElementById("longitude").value = nLng;
-      const pos = { lat: Number(nLat), lng: Number(nLng) };
-      if (mapEngine === "google" && gMap) {
-        if (!gPickerMarker) gPickerMarker = new google.maps.Marker({ map: gMap, position: pos });
-        else gPickerMarker.setPosition(pos);
-        if (moveMap) gMap.panTo(pos);
-      } else if (lMap) {
-        if (!lPickerMarker) {
-          lPickerMarker = L.circleMarker([pos.lat, pos.lng], {
-            radius: 7, color: "#111827", weight: 2, fillColor: "#2563eb", fillOpacity: 0.9
-          }).addTo(lLayerGroup);
-        } else lPickerMarker.setLatLng([pos.lat, pos.lng]);
-        if (moveMap) lMap.panTo([pos.lat, pos.lng]);
-      }
-    }
-
-    function renderPins() {
-      if (mapEngine === "google" && gMap) {
-        gMarkers.forEach(m => m.setMap(null));
-        gMarkers = latestComplaints.map(item => new google.maps.Marker({
-          map: gMap,
-          position: { lat: item.latitude, lng: item.longitude },
-          title: `#${item.id} ${item.defect_type} (${item.effective_score ?? item.risk_score ?? 0})`,
-          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: pinColor(item), fillOpacity: 0.95, strokeColor: "#fff", strokeWeight: 2 }
-        }));
-      } else if (lMap && lLayerGroup) {
-        lLayerGroup.clearLayers();
-        lPickerMarker = null;
-        setCoords(document.getElementById("latitude").value || 22.7196, document.getElementById("longitude").value || 88.3686, false);
-        latestComplaints.forEach(item => {
-          const score = item.effective_score ?? item.risk_score ?? 0;
-          const cost = Number(item.estimated_cost || 25000);
-          L.circleMarker([item.latitude, item.longitude], {
-            radius: 9, color: "#fff", weight: 2, fillColor: pinColor(item), fillOpacity: 0.95
-          }).bindPopup(`<strong>#${item.id} · ${item.defect_type}</strong><br/>Score: ${score} · ₹${cost.toLocaleString()}`).addTo(lLayerGroup);
-        });
-      }
-    }
-
-    function initLeafletMap() {
-      mapEngine = "leaflet";
-      document.getElementById("mapProvider").textContent = "Map: Leaflet / OpenStreetMap (fallback)";
-      const lat = parseFloat(document.getElementById("latitude").value) || 22.7196;
-      const lng = parseFloat(document.getElementById("longitude").value) || 88.3686;
-      lMap = L.map("map").setView([lat, lng], 13);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(lMap);
-      lLayerGroup = L.layerGroup().addTo(lMap);
-      lMap.on("click", (e) => setCoords(e.latlng.lat, e.latlng.lng, false));
-      renderPins();
-    }
-
-    window.initGoogleMap = function () {
-      try {
-        mapEngine = "google";
-        document.getElementById("mapProvider").textContent = "Map: Google Maps JS API";
-        const lat = parseFloat(document.getElementById("latitude").value) || 22.7196;
-        const lng = parseFloat(document.getElementById("longitude").value) || 88.3686;
-        gMap = new google.maps.Map(document.getElementById("map"), { center: { lat, lng }, zoom: 13 });
-        gMap.addListener("click", (e) => setCoords(e.latLng.lat(), e.latLng.lng(), false));
-        renderPins();
-      } catch { initLeafletMap(); }
-    };
-
-    function loadMapLibrary() {
-      if (!GOOGLE_MAPS_API_KEY) return initLeafletMap();
-      const s = document.createElement("script");
-      s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&callback=initGoogleMap`;
-      s.async = true; s.defer = true; s.onerror = initLeafletMap;
-      document.head.appendChild(s);
-    }
-
-    document.getElementById("gpsBtn").addEventListener("click", () => {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { setCoords(pos.coords.latitude, pos.coords.longitude, true); document.getElementById("toast").textContent = "GPS coordinates updated."; },
-        (err) => { document.getElementById("toast").textContent = `GPS unavailable (${err.message}). Click the map instead.`; }
-      );
+    const map = L.map("map").setView([22.7196, 88.3686], 15);
+    map.whenReady(() => requestAnimationFrame(() => map.invalidateSize()));
+    window.addEventListener("resize", () => {
+      requestAnimationFrame(() => map.invalidateSize());
     });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    }).addTo(map);
 
-    async function loadAnalytics() {
+    const markerLayer = L.layerGroup().addTo(map);
+    const heatmapPane = map.createPane("heatmapPane");
+    heatmapPane.style.zIndex = "350";
+    const heatmapLayer = L.layerGroup();
+    let heatmapEnabled = false;
+    let currentItems = [];
+    let itemMarkers = new Map();
+    let selectedBudgetIds = new Set();
+    let analyticsRainBoost = 0;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3000);
+    }
+
+    function googleMapsDirectionsUrl(rawLat, rawLon) {
+      if (
+        rawLat === null
+        || rawLat === undefined
+        || rawLon === null
+        || rawLon === undefined
+      ) return "";
+      const lat = Number(rawLat);
+      const lon = Number(rawLon);
+      if (
+        !Number.isFinite(lat)
+        || !Number.isFinite(lon)
+        || lat < -90
+        || lat > 90
+        || lon < -180
+        || lon > 180
+      ) return "";
+      return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+    }
+
+    function dispatchTopRiskCrew() {
+      const topRepair = currentItems
+        .filter((item) => item.triage_status === "repair_now")
+        .map((item) => ({
+          item,
+          score: Number(item.effective_score ?? item.risk_score ?? item.base_score ?? 0),
+        }))
+        .filter((entry) => Number.isFinite(entry.score))
+        .sort((a, b) => b.score - a.score)[0];
+
+      if (!topRepair) {
+        showToast("No repair-now item is available for crew routing.");
+        return;
+      }
+
+      const item = topRepair.item;
+      const rawLat = item.lat ?? item.latitude;
+      const rawLon = item.lon ?? item.longitude;
+      const directionsUrl = googleMapsDirectionsUrl(rawLat, rawLon);
+      if (!directionsUrl) {
+        showToast(`Top-risk item #${item.id} has no valid coordinates.`);
+        return;
+      }
+
+      const lat = Number(rawLat);
+      const lon = Number(rawLon);
+      map.setView([lat, lon], 16);
+      const marker = itemMarkers.get(String(item.id));
+      if (marker) marker.openPopup();
+
+      const routeLink = document.createElement("a");
+      routeLink.href = directionsUrl;
+      routeLink.target = "_blank";
+      routeLink.rel = "noopener";
+      document.body.appendChild(routeLink);
+      routeLink.click();
+      routeLink.remove();
+      showToast(`Opened route for top-risk item #${item.id}; no server dispatch was recorded.`);
+    }
+
+    function getProofPhotoUrl(item) {
+      const rawUrl = item && item.proof_photo_url;
+      if (typeof rawUrl !== "string" || !rawUrl.trim()) return "";
+
       try {
-        const budget = parseInt(document.getElementById("budgetInput").value || "100000", 10);
-        const res = await fetch(`/analytics/summary?budget=${budget}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        selectedBudgetIds = new Set(data.selected_ids || []);
-        document.getElementById("budgetSummary").textContent =
-          `Selected ${selectedBudgetIds.size} repair(s) · Spent ₹${Number(data.spent || 0).toLocaleString()} · Remaining ₹${Number(data.remaining || 0).toLocaleString()}`;
-
-        const fList = document.getElementById("forgottenList");
-        if (!data.forgotten_zones || !data.forgotten_zones.length) {
-          fList.textContent = "No forgotten zones flagged yet (age ≥ 10 yrs & 1 report).";
-        } else {
-          fList.innerHTML = data.forgotten_zones.map(z =>
-            `<div>#${z.id} ${z.defect_type} — Age ${z.asset_age_years ?? "?"} yrs, Score ${z.effective_score ?? z.risk_score ?? "?"}</div>`
-          ).join("");
+        const url = new URL(rawUrl, window.location.origin);
+        if (url.origin !== window.location.origin || !url.pathname.startsWith("/uploads/")) {
+          console.warn(`Ignoring unsafe proof photo URL for item #${item.id}.`);
+          return "";
         }
+        return url.href;
       } catch (err) {
-        document.getElementById("budgetSummary").textContent = `Budget check skipped (${err.message})`;
+        console.warn(`Ignoring invalid proof photo URL for item #${item.id}:`, err);
+        return "";
       }
     }
 
-    async function loadList() {
-      const list = document.getElementById("list");
-      try {
-        const res = await fetch("/complaints");
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        latestComplaints = Array.isArray(data.items) ? data.items : [];
-        const total = data.total_complaints ?? latestComplaints.length;
-        const openCount = data.open_count ?? latestComplaints.filter(i => i.status === "open").length;
-        document.getElementById("count").textContent = `Total: ${total} (Open: ${openCount})`;
-        await loadAnalytics();
+    function renderProofUpload(card, item) {
+      const section = document.createElement("div");
+      section.className = "proof-upload";
 
-        if (!latestComplaints.length) {
-          list.innerHTML = '<p class="meta">No complaints yet.</p>';
-          renderPins();
+      const label = document.createElement("label");
+      label.textContent = "Upload Proof";
+
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.className = "proof-file-input";
+      label.appendChild(input);
+
+      const preview = document.createElement("div");
+      preview.className = "proof-preview";
+      const status = document.createElement("span");
+      status.className = "proof-upload-status";
+      status.setAttribute("role", "status");
+      const approveButton = document.createElement("button");
+      approveButton.type = "button";
+      approveButton.textContent = "Engineer Approve";
+      approveButton.hidden = true;
+
+      let localPreviewUrl = "";
+      function showThumbnail(src, verified) {
+        if (localPreviewUrl && localPreviewUrl !== src) {
+          URL.revokeObjectURL(localPreviewUrl);
+          localPreviewUrl = "";
+        }
+        preview.replaceChildren();
+
+        const image = document.createElement("img");
+        image.className = "proof-thumbnail";
+        image.alt = `Proof photo for item #${item.id}`;
+        image.src = src;
+        image.addEventListener("load", () => {
+          if (localPreviewUrl === src) {
+            URL.revokeObjectURL(localPreviewUrl);
+            localPreviewUrl = "";
+          }
+        }, { once: true });
+        preview.appendChild(image);
+
+        if (verified) {
+          const badge = document.createElement("span");
+          badge.className = "proof-verified";
+          badge.textContent = "Verified";
+          preview.appendChild(badge);
+        }
+      }
+
+      const existingProofUrl = getProofPhotoUrl(item);
+      function updateApprovalState(proofUrl) {
+        const verified = item.proof_status === "verified" && Boolean(item.approved_by);
+        if (proofUrl) showThumbnail(proofUrl, verified);
+        approveButton.hidden = !proofUrl || verified;
+        status.textContent = proofUrl
+          ? verified
+            ? `Verified by ${item.approved_by}.`
+            : "Proof uploaded - awaiting approval"
+          : "";
+      }
+
+      if (existingProofUrl) updateApprovalState(existingProofUrl);
+
+      approveButton.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        if (!getProofPhotoUrl(item) || item.proof_status === "verified") return;
+
+        approveButton.disabled = true;
+        status.textContent = "Submitting engineer approval...";
+        try {
+          const formData = new FormData();
+          formData.append("approved_by", "Ward Engineer");
+          formData.append("role", "engineer");
+          const response = await fetch(`/complaints/${encodeURIComponent(item.id)}/approve`, {
+            method: "POST",
+            body: formData,
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const result = await response.json();
+          if (result.proof_status !== "verified" || !result.approved_by) {
+            throw new Error("Approval response did not confirm proof verification.");
+          }
+
+          item.proof_status = result.proof_status;
+          item.approved_by = result.approved_by;
+          item.status = result.status || item.status;
+          updateApprovalState(getProofPhotoUrl(item));
+          showToast(`Proof approved by ${item.approved_by} for item #${item.id}.`);
+        } catch (err) {
+          console.error(`Engineer approval failed for item #${item.id}:`, err);
+          status.textContent = "Approval failed. Please retry.";
+          showToast(`Failed to approve proof for item #${item.id}.`);
+        } finally {
+          approveButton.disabled = false;
+        }
+      });
+
+      input.addEventListener("click", (event) => event.stopPropagation());
+      input.addEventListener("change", async (event) => {
+        event.stopPropagation();
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (file.type && !file.type.startsWith("image/")) {
+          status.textContent = "Choose an image file.";
+          showToast("Proof upload accepts image files only.");
+          input.value = "";
           return;
         }
-        list.innerHTML = latestComplaints.map(item => {
-          const f = item.factors || {};
-          const score = item.effective_score ?? item.risk_score ?? 0;
-          const cost = Number(item.estimated_cost || 25000);
+
+        if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+        localPreviewUrl = URL.createObjectURL(file);
+        showThumbnail(localPreviewUrl, false);
+        input.disabled = true;
+        approveButton.disabled = true;
+        status.textContent = "Uploading proof...";
+
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          const response = await fetch(`/complaints/${encodeURIComponent(item.id)}/proof`, {
+            method: "POST",
+            body: formData,
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const result = await response.json();
+          const proofUrl = getProofPhotoUrl(result);
+          if (!proofUrl) throw new Error("Upload response did not include a valid proof photo URL.");
+
+          item.proof_photo_url = result.proof_photo_url;
+          item.proof_status = result.proof_status;
+          item.approved_by = result.approved_by;
+          item.status = result.status || item.status;
+          updateApprovalState(proofUrl);
+          showToast(`Proof photo uploaded for item #${item.id}; awaiting approval.`);
+        } catch (err) {
+          console.error(`Proof upload failed for item #${item.id}:`, err);
+          const previousProofUrl = getProofPhotoUrl(item);
+          if (previousProofUrl) {
+            updateApprovalState(previousProofUrl);
+            status.textContent = "Upload failed. Existing proof is unchanged.";
+          } else {
+            status.textContent = "Upload failed. Select an image to retry.";
+          }
+          showToast(`Failed to upload proof for item #${item.id}.`);
+        } finally {
+          input.disabled = false;
+          approveButton.disabled = false;
+          input.value = "";
+        }
+      });
+
+      section.addEventListener("click", (event) => event.stopPropagation());
+      section.append(label, preview, status, approveButton);
+      card.appendChild(section);
+    }
+
+    function triageColor(status) {
+      if (status === "repair_now") return "#ef4444";
+      if (status === "inspect") return "#3b82f6";
+      return "#22c55e";
+    }
+
+    function triageLabel(status) {
+      if (status === "repair_now") return "Repair Now";
+      if (status === "inspect") return "Forgotten Zone";
+      return "Watch";
+    }
+
+    function renderRiskHeatmap(items) {
+      heatmapLayer.clearLayers();
+
+      items.forEach((item) => {
+        const rawLat = item.lat ?? item.latitude;
+        const rawLon = item.lon ?? item.longitude;
+        if (rawLat === null || rawLat === undefined || rawLon === null || rawLon === undefined) return;
+
+        const lat = Number(rawLat);
+        const lon = Number(rawLon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+        const rawScore = Number(item.effective_score ?? item.risk_score ?? item.base_score ?? 0);
+        const risk = Math.max(0, Math.min(100, Number.isFinite(rawScore) ? rawScore : 0));
+        const weight = risk / 100;
+        const color = risk >= 70 ? "239,68,68" : risk >= 40 ? "245,158,11" : "34,197,94";
+        const diameter = Math.round(70 + weight * 100);
+        const centerOpacity = (0.18 + weight * 0.5).toFixed(2);
+        const edgeOpacity = (0.08 + weight * 0.2).toFixed(2);
+        const icon = L.divIcon({
+          className: "risk-heatmap-icon",
+          html: `<div aria-hidden="true" style="width:${diameter}px;height:${diameter}px;border-radius:50%;background:radial-gradient(circle,rgba(${color},${centerOpacity}) 0%,rgba(${color},${edgeOpacity}) 42%,rgba(${color},0) 74%);"></div>`,
+          iconSize: [diameter, diameter],
+          iconAnchor: [diameter / 2, diameter / 2],
+        });
+
+        L.marker([lat, lon], {
+          icon,
+          pane: "heatmapPane",
+          interactive: false,
+          keyboard: false,
+        }).addTo(heatmapLayer);
+      });
+    }
+
+    function toggleHeatmap() {
+      const button = document.getElementById("heatmapToggle");
+      heatmapEnabled = !heatmapEnabled;
+
+      if (heatmapEnabled) {
+        renderRiskHeatmap(currentItems);
+        heatmapLayer.addTo(map);
+      } else {
+        map.removeLayer(heatmapLayer);
+      }
+
+      button.textContent = heatmapEnabled ? "Hide Heatmap Overlay" : "Show Heatmap Overlay";
+      button.setAttribute("aria-pressed", String(heatmapEnabled));
+    }
+
+    function renderFailureForecast(items, appliedRainBoost) {
+      const panel = document.getElementById("step3-forecast-panel");
+      const chart = document.getElementById("step3ForecastChart");
+      const status = document.getElementById("step3ForecastStatus");
+      const daysToFailure = document.getElementById("step3DaysToFailure");
+      const takeaway = document.getElementById("step3Takeaway");
+      const rainScenario = document.getElementById("step3RainScenario");
+      const select = document.getElementById("step2Select");
+      if (!panel || !chart || !status || !daysToFailure || !takeaway || !rainScenario || !select) return;
+
+      const rainInput = document.getElementById("rainBoostInput");
+      const currentRainBoost = Math.max(0, Math.min(100, Number(rainInput && rainInput.value) || 0));
+      rainScenario.textContent = `Rain scenario: +${currentRainBoost.toFixed(0)} mm`;
+
+      if (!items.length) {
+        chart.textContent = "No asset data available for a forecast.";
+        status.textContent = "Forecast unavailable.";
+        daysToFailure.textContent = "Estimated days to failure: unavailable";
+        takeaway.textContent = "Load asset data to see a failure outlook.";
+        return;
+      }
+
+      const selectedIndex = Number(select.value);
+      const item = items[selectedIndex] || items[0];
+      const drivers = item.drivers || {};
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const riskScore = Number(item.effective_score ?? item.risk_score ?? item.base_score ?? 0);
+      const rainfallValue = Number(item.rainfall_mm ?? 40);
+      const rawRainfall = Number.isFinite(rainfallValue) ? rainfallValue : 40;
+      const appliedRainfallDriver = Number(drivers.rainfall);
+      const previousRainContribution = Number.isFinite(appliedRainfallDriver)
+        ? appliedRainfallDriver
+        : 15 * clamp((rawRainfall + appliedRainBoost) / 100, 0, 1);
+      const currentRainContribution = 15 * clamp((rawRainfall + currentRainBoost) / 100, 0, 1);
+      const adjustedRisk = clamp(
+        (Number.isFinite(riskScore) ? riskScore : 0) + currentRainContribution - previousRainContribution,
+        0,
+        100
+      );
+
+      const local30DayProbability = clamp(adjustedRisk * 0.45, 0, 95);
+      const dailyHazard = 1 - Math.pow(1 - local30DayProbability / 100, 1 / 30);
+      const backendForecast = item.failure_probabilities || item.forecast || item.prediction || {};
+      function backendProbability(days) {
+        const rawValue = item[`failure_probability_${days}d`]
+          ?? item[`failure_probability_${days}_day`]
+          ?? item[`failure_probability_${days}_days`]
+          ?? item[`probability_${days}d`]
+          ?? item[`forecast_${days}d`]
+          ?? backendForecast[`failure_probability_${days}d`]
+          ?? backendForecast[`${days}_day_probability`]
+          ?? backendForecast[`${days}d`]
+          ?? backendForecast[`${days}_day`]
+          ?? backendForecast[String(days)];
+        if (rawValue === null || rawValue === undefined) return null;
+        const value = rawValue && typeof rawValue === "object"
+          ? Number(rawValue.probability ?? rawValue.failure_probability)
+          : Number(rawValue);
+        if (!Number.isFinite(value) || value < 0) return null;
+        return clamp(value <= 1 ? value * 100 : value, 0, 100);
+      }
+
+      const forecasts = [7, 14, 30].map((days) => {
+        const suppliedProbability = backendProbability(days);
+        return suppliedProbability === null
+          ? 100 * (1 - Math.pow(1 - dailyHazard, days))
+          : suppliedProbability;
+      });
+      forecasts[1] = Math.max(forecasts[0], forecasts[1]);
+      forecasts[2] = Math.max(forecasts[1], forecasts[2]);
+
+      const hasBackendForecast = [7, 14, 30].some((days) => backendProbability(days) !== null);
+      status.textContent = hasBackendForecast
+        ? "Backend forecast values shown where available; missing horizons use a local estimate."
+        : "Local estimate based on triage risk and rainfall; not a calibrated failure model.";
+
+      const plot = { left: 48, top: 16, width: 270, height: 112 };
+      const xPositions = [plot.left + 30, plot.left + 135, plot.left + 240];
+      const bars = forecasts.map((probability, index) => {
+        const height = (probability / 100) * plot.height;
+        const x = xPositions[index] - 19;
+        const y = plot.top + plot.height - height;
+        return `<rect x="${x}" y="${y.toFixed(1)}" width="38" height="${height.toFixed(1)}" rx="5" fill="#38bdf8"/>
+          <text x="${xPositions[index]}" y="${(y - 6).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="11">${probability.toFixed(1)}%</text>
+          <text x="${xPositions[index]}" y="${plot.top + plot.height + 20}" text-anchor="middle" fill="#cbd5e1" font-size="12">${[7, 14, 30][index]} days</text>`;
+      }).join("");
+      const gridLines = [0, 50, 100].map((value) => {
+        const y = plot.top + plot.height - (value / 100) * plot.height;
+        return `<line x1="${plot.left}" y1="${y}" x2="${plot.left + plot.width}" y2="${y}" stroke="#334155" stroke-width="1"/>
+          <text x="${plot.left - 8}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="10">${value}%</text>`;
+      }).join("");
+      chart.innerHTML = `<svg viewBox="0 0 360 170" role="img" aria-label="Failure probability forecast for 7, 14, and 30 days" style="display:block;width:100%;max-width:520px;height:auto;">
+        ${gridLines}${bars}
+      </svg>`;
+
+      const suppliedDaysValue =
+        item.estimated_days_to_failure
+        ?? item.days_to_failure
+        ?? item.daysToFailure
+        ?? (item.forecast && item.forecast.estimated_days_to_failure);
+      const suppliedDays = Number(suppliedDaysValue);
+      const thirtyDayProbability = forecasts[2] / 100;
+      const daysEstimate = suppliedDaysValue !== null
+        && suppliedDaysValue !== undefined
+        && String(suppliedDaysValue).trim() !== ""
+        && Number.isFinite(suppliedDays)
+        && suppliedDays >= 0
+        ? Math.round(suppliedDays)
+        : thirtyDayProbability > 0
+          ? Math.round(1 / (1 - Math.pow(1 - thirtyDayProbability, 1 / 30)))
+          : null;
+      const estimatedDays = daysEstimate === null || !Number.isFinite(daysEstimate)
+        ? null
+        : clamp(daysEstimate, 0, 36500);
+      daysToFailure.textContent = estimatedDays === null
+        ? "Estimated days to failure: unavailable"
+        : `Estimated days to failure: about ${estimatedDays} days`;
+
+      const cascadeLift = Number(item.cascade_lift || 0);
+      if (cascadeLift > 0) {
+        takeaway.textContent = `Cascade amplification: nearby high-risk infrastructure adds ${cascadeLift.toFixed(1)} risk points to this asset.`;
+      } else if (adjustedRisk >= 70) {
+        takeaway.textContent = "High risk (70+): prioritize this asset for repair or inspection.";
+      } else if (currentRainBoost > appliedRainBoost) {
+        takeaway.textContent = `Rain surge increases this asset's estimated failure outlook by +${(currentRainBoost - appliedRainBoost).toFixed(0)} mm.`;
+      } else {
+        takeaway.textContent = "No cascade amplification detected; continue monitoring the asset condition.";
+      }
+
+      const rainInputElement = document.getElementById("rainBoostInput");
+      if (rainInputElement) {
+        rainInputElement.oninput = () => renderFailureForecast(items, appliedRainBoost);
+      }
+    }
+
+    function renderFactorBreakdown(items) {
+      const select = document.getElementById("step2Select");
+      const bars = document.getElementById("step2Bars");
+      if (!select || !bars) return;
+
+      if (!items.length) {
+        select.replaceChildren();
+        bars.textContent = "No records available for factor breakdown.";
+        renderFailureForecast(items, analyticsRainBoost);
+        return;
+      }
+
+      select.replaceChildren(...items.map((item, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = `#${item.id ?? (index + 1)} - ${item.category || item.defect_type || "asset"} (${item.triage_status || item.status || "triage"})`;
+        return option;
+      }));
+
+      function renderSelectedItem() {
+        const item = items[Number(select.value)] || items[0];
+        const drivers = item.drivers || {};
+        const factors = [
+          ["Freq", drivers.complaint_frequency ?? 0],
+          ["Repeat", drivers.repeat_failure ?? 0],
+          ["Age", drivers.asset_age ?? 0],
+          ["Rain", drivers.rainfall ?? 0],
+          ["Near", drivers.nearby_schools_hospitals ?? 0],
+          ["Cascade Lift", item.cascade_lift ?? 0],
+        ].map(([label, rawValue]) => {
+          const value = Number(rawValue);
+          return [label, Number.isFinite(value) ? value : 0];
+        });
+        const maxValue = Math.max(1, ...factors.map(([, value]) => value));
+
+        bars.innerHTML = factors.map(([label, value]) => {
+          const percent = Math.max(0, Math.min(100, (value / maxValue) * 100));
           return `
-            <div class="item ${item.status === "resolved" ? "resolved" : ""}">
-              <div>
-                <strong>#${item.id} · ${item.defect_type}</strong> — ${item.description || ""}
-                <div class="meta">GPS: ${item.latitude}, ${item.longitude} · Reports: ${item.report_count ?? 1} · Est. ₹${cost.toLocaleString()} · Status: ${item.status || "open"}${item.approved_by ? ` (${item.approved_by})` : ""}</div>
-                <div class="meta">Drivers: freq ${f.complaint_frequency ?? 0}, repeat ${f.repeat_failure ?? 0}, age ${f.asset_age ?? 0}, rain ${f.rainfall ?? 0}, facilities ${f.schools_hospitals ?? 0}</div>
-                ${item.cascade_note ? `<div class="cascade">${item.cascade_note}</div>` : ""}
-                ${item.photo_url ? `<img class="thumb" src="${item.photo_url}" alt="Defect photo" />` : ""}
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span>${label}</span>
+                <span>${value.toFixed(1)}</span>
               </div>
-              <div style="text-align:right; white-space:nowrap;">
-                ${item.status === "resolved"
-                  ? `<span class="badge resolved-badge">resolved</span>`
-                  : `<span class="badge ${item.priority || "medium"}">${item.priority || "medium"}</span>`}
-                ${selectedBudgetIds.has(item.id) && item.status === "open" ? `<span class="badge opt-badge">in budget</span>` : ""}
-                <div class="meta">Score: ${score}</div>
-                ${item.status === "open" ? `<button class="resolve-btn" onclick="resolveItem(${item.id})">Approve & Resolve</button>` : ""}
+              <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;">
+                <div style="height:100%;width:${percent}%;background:#38bdf8;"></div>
               </div>
             </div>
           `;
         }).join("");
-        renderPins();
-      } catch (err) {
-        list.innerHTML = `<p class="meta">Could not load complaints (${err.message}).</p>`;
-      }
-    }
-
-    async function resolveItem(id) {
-      const role = document.getElementById("role").value;
-      const res = await fetch(`/complaints/${id}/resolve`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approved_by: role === "engineer" ? "Ward Engineer" : "Field Supervisor" })
-      });
-      if (res.ok) {
-        document.getElementById("toast").textContent = `Complaint #${id} approved & resolved.`;
-        loadList();
-      }
-    }
-
-    document.getElementById("budgetBtn").addEventListener("click", loadList);
-
-    document.getElementById("complaintForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      let photoUrl = null;
-      const photoInput = document.getElementById("photo");
-      if (photoInput.files.length > 0) {
-        const formData = new FormData();
-        formData.append("file", photoInput.files[0]);
-        const uploadRes = await fetch("/complaints/upload", { method: "POST", body: formData });
-        if (!uploadRes.ok) return;
-        photoUrl = (await uploadRes.json()).photo_url;
       }
 
-      const payload = {
-        role: document.getElementById("role").value,
-        defect_type: document.getElementById("defect_type").value,
-        latitude: parseFloat(document.getElementById("latitude").value),
-        longitude: parseFloat(document.getElementById("longitude").value),
-        asset_age_years: parseFloat(document.getElementById("asset_age_years").value || "5"),
-        rainfall_mm: parseFloat(document.getElementById("rainfall_mm").value || "40"),
-        repeat_failures: parseInt(document.getElementById("repeat_failures").value || "0", 10),
-        near_school_or_hospital: document.getElementById("near_school_or_hospital").checked,
-        description: document.getElementById("description").value,
-        photo_url: photoUrl
+      select.onchange = () => {
+        renderSelectedItem();
+        renderFailureForecast(items, analyticsRainBoost);
       };
-      const res = await fetch("/complaints", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      document.getElementById("toast").textContent =
-        data.status === "merged_duplicate"
-          ? `Merged duplicate into #${data.complaint.id} (score: ${data.complaint.risk_score})`
-          : `Created complaint #${data.complaint.id} (score: ${data.complaint.risk_score})`;
-      photoInput.value = "";
-      loadList();
-    });
+      renderSelectedItem();
+      renderFailureForecast(items, analyticsRainBoost);
+    }
 
-    loadMapLibrary();
-    loadList();
+    async function loadAnalytics() {
+      try {
+        const budget = parseInt(document.getElementById("budgetInput").value || "100000", 10) || 100000;
+        const rainBoost = parseFloat(document.getElementById("rainBoostInput").value || "0") || 0;
+
+        const res = await fetch(`/analytics/summary?budget=${budget}&rainfall_boost_mm=${rainBoost}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        analyticsRainBoost = rainBoost;
+
+        selectedBudgetIds = new Set(data.selected_ids || []);
+        const spent = Number(data.spent || 0).toLocaleString("en-IN");
+        const removed = Number(data.total_risk_removed || 0).toFixed(1);
+        const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;
+
+        document.getElementById("budgetSummary").textContent =
+          `Selected ${selectedBudgetIds.size} repair(s) · Spent ₹${spent} · Risk Removed ${removed}` +
+          (skippedCount ? ` · Skipped ${skippedCount}` : "");
+
+        const fList = document.getElementById("forgottenList");
+        fList.textContent = (data.forgotten_zones && data.forgotten_zones.length)
+          ? `Flagged IDs: ${data.forgotten_zones.join(", ")}`
+          : "No forgotten zones flagged yet.";
+
+        renderItems(data.items || []);
+      } catch (err) {
+        console.error("Analytics load failed:", err);
+        document.getElementById("budgetSummary").textContent = `Error: ${err.message}`;
+        showToast("Failed to load /analytics/summary");
+      }
+    }
+
+    function renderItems(items) {
+      markerLayer.clearLayers();
+      itemMarkers.clear();
+      const cardsEl = document.getElementById("cardsList");
+      cardsEl.innerHTML = "";
+      currentItems = items;
+      if (heatmapEnabled) renderRiskHeatmap(items);
+      renderFactorBreakdown(items);
+
+      if (!items.length) {
+        cardsEl.innerHTML = `<div class="panel" style="color:#94a3b8;font-size:0.85rem;">No open complaints found.</div>`;
+        return;
+      }
+
+      const bounds = [];
+
+      items.forEach((item) => {
+        const lat = Number(item.lat ?? item.latitude ?? 22.7196);
+        const lon = Number(item.lon ?? item.longitude ?? 88.3686);
+        const status = item.triage_status || "watch";
+        const color = triageColor(status);
+        const d = item.drivers || {};
+        const score = item.effective_score ?? item.risk_score ?? 0;
+        const liftHtml = item.cascade_lift > 0
+          ? `<span class="cascade"> (+${item.cascade_lift} cascade)</span>`
+          : "";
+        const isSelected = selectedBudgetIds.has(item.id);
+        const title = item.title || item.description || item.defect_type || `Item #${item.id}`;
+        const sampleLabel = item.is_sample
+          ? `<span class="badge sample-data">Sample Data</span>`
+          : "";
+        const directionsUrl = googleMapsDirectionsUrl(
+          item.lat ?? item.latitude,
+          item.lon ?? item.longitude
+        );
+        const directionsLink = directionsUrl
+          ? `<a class="navigate-button" href="${directionsUrl.replace(/&/g, "&amp;")}" target="_blank" rel="noopener">Navigate</a>`
+          : "";
+
+        const popupHtml = `
+          <div style="font-family:system-ui;font-size:12px;line-height:1.4;min-width:190px;">
+            <strong>#${item.id} · ${title}</strong><br/>
+            ${sampleLabel}<br/>
+            <span style="color:${color};font-weight:700;">${triageLabel(status)}</span> · Score: <strong>${score}</strong>${liftHtml}<br/>
+            Freq ${d.complaint_frequency ?? 0} · Repeat ${d.repeat_failure ?? 0} · Age ${d.asset_age ?? 0} · Rain ${d.rainfall ?? 0} · Near ${d.nearby_schools_hospitals ?? 0}
+            ${directionsLink}
+          </div>
+        `;
+
+        const marker = L.circleMarker([lat, lon], {
+          radius: status === "repair_now" ? 11 : 9,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.9,
+        }).bindPopup(popupHtml).addTo(markerLayer);
+        itemMarkers.set(String(item.id), marker);
+
+        bounds.push([lat, lon]);
+
+        const card = document.createElement("div");
+        card.className = `card ${status}`;
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="card-title">#${item.id} · ${title}</div>
+            <span class="badge ${status}">${triageLabel(status)}</span>
+          </div>
+          <div class="card-meta">
+            Score: <strong>${score}</strong>${liftHtml} · Type: ${item.category || item.defect_type || "unknown"}
+            ${sampleLabel}
+          </div>
+          <div class="drivers">
+            Freq ${d.complaint_frequency ?? 0} | Repeat ${d.repeat_failure ?? 0} | Age ${d.asset_age ?? 0} | Rain ${d.rainfall ?? 0} | Near ${d.nearby_schools_hospitals ?? 0}
+          </div>
+          ${directionsLink}
+          ${isSelected ? `<div class="selected-tag">✓ Selected in budget</div>` : ""}
+        `;
+        const navigateLink = card.querySelector(".navigate-button");
+        if (navigateLink) {
+          navigateLink.addEventListener("click", (event) => event.stopPropagation());
+        }
+        card.addEventListener("click", () => {
+          map.setView([lat, lon], 16);
+          marker.openPopup();
+        });
+        renderProofUpload(card, item);
+        cardsEl.appendChild(card);
+      });
+
+      if (bounds.length) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadAnalytics, { once: true });
   </script>
+  <!-- Add inside <head> for clean charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<!-- Add inside <body> where your risk / work-order UI lives -->
+
+<!-- STEP2_AI_CHART_START -->
+<section id="step2-ai-panel" style="clear:both;margin:20px auto 24px;max-width:1280px;padding:16px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+    <div>
+      <div style="font-size:16px;font-weight:700;">Risk Factor Breakdown</div>
+      <div style="font-size:12px;color:#94a3b8;">Offline-safe factor bars from /complaints</div>
+    </div>
+    <select id="step2Select" style="padding:8px 10px;border-radius:8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;"></select>
+  </div>
+  <div id="step2Bars" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;"></div>
+</section>
+<!-- STEP2_AI_CHART_END -->
+<section id="step3-forecast-panel" style="clear:both;margin:20px auto 24px;max-width:1280px;padding:16px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+    <div>
+      <div style="font-size:16px;font-weight:700;">Predictive Failure Analysis</div>
+      <div style="font-size:12px;color:#94a3b8;">7-day &middot; 14-day &middot; 30-day failure probability</div>
+    </div>
+    <div id="step3RainScenario" style="font-size:13px;color:#cbd5e1;">Rain scenario: +0 mm</div>
+  </div>
+  <div id="step3ForecastStatus" role="status" style="margin-top:12px;font-size:12px;color:#94a3b8;">Waiting for asset data...</div>
+  <div id="step3ForecastChart" style="margin-top:8px;min-height:120px;"></div>
+  <div id="step3DaysToFailure" style="margin-top:8px;font-weight:600;">Estimated days to failure: unavailable</div>
+  <div id="step3Takeaway" style="margin-top:6px;font-size:13px;color:#cbd5e1;">Select an asset to see its risk takeaway.</div>
+</section>
 </body>
 </html>

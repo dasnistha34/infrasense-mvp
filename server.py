@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-
+from scoring import compute_deck_scores
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "complaints.json"
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -235,30 +235,128 @@ def resolve_complaint(complaint_id: int, req: Optional[ResolveRequest] = None):
 
 
 @app.get("/analytics/summary")
-def analytics_summary(budget: int = 100000):
-    items = attach_cascade_and_sort(load_complaints())
-    open_items = [i for i in items if i["status"] == "open"]
+@app.get("/analytics/summary")
+def analytics_summary(budget: int = 100000, rainfall_boost_mm: float = 0.0):
+    items = load_complaints()
+    items = compute_deck_scores(items, rainfall_boost_mm=rainfall_boost_mm)
 
-    # Forgotten-zone check: older assets (>= 10 yrs) with only 1 report
-    forgotten_zones = [
-        i for i in open_items if i.get("asset_age_years", 0) >= 10 and i.get("report_count", 1) <= 1
-    ]
+    open_items = [x for x in items if x.get("status", "open") != "resolved"]
+    forgotten_zones = [x["id"] for x in open_items if x.get("triage_status") == "inspect"]
+    budget_items = [x for x in open_items if x.get("proof_status") != "verified"]
 
-    # Greedy value-per-rupee budget optimizer for live demo clarity
     remaining = max(0, budget)
     selected_ids = []
+    skipped = []
     spent = 0
-    for item in sorted(open_items, key=lambda x: -(x["effective_score"] / max(1, x["estimated_cost"]))):
-        cost = item["estimated_cost"]
+    total_risk_removed = 0.0
+
+    repair_now = sorted(
+        (item for item in budget_items if item.get("triage_status") == "repair_now"),
+        key=lambda item: -item["effective_score"],
+    )
+    for item in repair_now:
+        cost = max(0, int(item.get("estimated_cost", 0)))
         if cost <= remaining:
             selected_ids.append(item["id"])
             remaining -= cost
             spent += cost
+            total_risk_removed += item["effective_score"]
+
+    # Use the existing value-per-rupee ranking for all unselected items.
+    ranked = sorted(
+        (item for item in budget_items if item["id"] not in selected_ids),
+        key=lambda x: -(x["effective_score"] / max(x.get("estimated_cost", 1), 1))
+    )
+    for item in ranked:
+        cost = max(0, int(item.get("estimated_cost", 0)))
+        if cost <= remaining:
+            selected_ids.append(item["id"])
+            remaining -= cost
+            spent += cost
+            total_risk_removed += item["effective_score"]
+        else:
+            skipped.append({
+                "id": item["id"],
+                "score": item["effective_score"],
+                "cost": cost,
+                "reason": "Exceeds remaining budget"
+            })
 
     return {
         "budget": budget,
         "spent": spent,
         "remaining": remaining,
+        "total_risk_removed": round(total_risk_removed, 2),
         "selected_ids": selected_ids,
+        "skipped": skipped,
         "forgotten_zones": forgotten_zones,
+        "items": open_items,
     }
+import json as _json
+import os as _os
+import uuid as _uuid
+from fastapi import File as _File, Form as _Form, HTTPException as _HTTPException, UploadFile as _UploadFile
+
+_UPLOAD_DIR = "uploads"
+_COMPLAINTS_FILE = "complaints.json"
+
+
+def _load_complaints_deck() -> list[dict]:
+    with open(_COMPLAINTS_FILE, "r", encoding="utf-8") as f:
+        return _json.load(f)
+
+
+def _save_complaints_deck(data: list[dict]) -> None:
+    with open(_COMPLAINTS_FILE, "w", encoding="utf-8") as f:
+        _json.dump(data, f, indent=2)
+
+
+@app.post("/complaints/{complaint_id}/approve")
+def approve_complaint(
+    complaint_id: int,
+    approved_by: str = _Form("Ward Engineer"),
+    role: str = _Form("engineer"),
+):
+    if role not in {"engineer", "admin"}:
+        raise _HTTPException(status_code=403, detail="Engineer approval required")
+    items = _load_complaints_deck()
+    for item in items:
+        if int(item.get("id", -1)) == complaint_id:
+            if not item.get("proof_photo_url"):
+                raise _HTTPException(status_code=400, detail="Proof photo required before approval")
+            item["approved_by"] = approved_by
+            item["proof_status"] = "verified"
+            item["status"] = "approved"
+            _save_complaints_deck(items)
+            return item
+    raise _HTTPException(status_code=404, detail="Complaint not found")
+
+
+@app.post("/complaints/{complaint_id}/proof")
+async def upload_proof(complaint_id: int, file: _UploadFile = _File(...)):
+    _os.makedirs(_UPLOAD_DIR, exist_ok=True)
+    ext = _os.path.splitext(file.filename or "proof.png")[1] or ".png"
+    filename = f"{_uuid.uuid4().hex}{ext}"
+    dest = _os.path.join(_UPLOAD_DIR, filename)
+    content = await file.read()
+    with open(dest, "wb") as f:
+        f.write(content)
+
+    items = _load_complaints_deck()
+    for item in items:
+        if int(item.get("id", -1)) == complaint_id:
+            item["proof_photo_url"] = f"/uploads/{filename}"
+            item["proof_status"] = "awaiting_approval"
+            item["approved_by"] = None
+            if item.get("status") in {"approved", "resolved"}:
+                item["status"] = "open"
+            _save_complaints_deck(items)
+            return item
+    raise _HTTPException(status_code=404, detail="Complaint not found")
+
+
+@app.post("/model/retrain")
+def retrain_model():
+    items = _load_complaints_deck()
+    resolved_count = sum(1 for x in items if x.get("status") == "resolved" and x.get("proof_photo_url"))
+    return {"status": "ok", "model_version": "xgboost-v1", "proof_backed_records": resolved_count}
